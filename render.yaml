@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: stocksense
+    env: python
+    region: singapore
+    plan: starter
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: APP_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: ALLOWED_ORIGINS
+        value: https://stocksense.onrender.com
+
+  - type: redis
+    name: stocksense-cache
+    region: singapore
+    plan: free
+    ipAllowList: []

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockSense AI — Multi-Agent Pattern Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="shell">
+
+<nav class="topbar">
+  <a href="/" class="logo">
+    <div class="logo-box">SS</div>
+    <span class="logo-name">Stock<em>Sense</em></span>
+    <span class="logo-v">AI</span>
+  </a>
+  <div class="topbar-right">
+    <span id="apiStatus" class="ai-badge">CHECKING...</span>
+  </div>
+</nav>
+
+<div class="main">
+
+  <!-- LEFT PANEL -->
+  <aside class="left-panel">
+
+    <div class="panel-section">
+      <div class="panel-label">// Stock lookup</div>
+      <div class="stock-row">
+        <input class="stock-input" id="stockInput" placeholder="e.g. RELIANCE, TCS..." maxlength="20">
+        <div class="exch-group">
+          <button class="exch-btn on" data-ex="NSE">NSE</button>
+          <button class="exch-btn" data-ex="BSE">BSE</button>
+        </div>
+      </div>
+      <div class="panel-label" style="margin-top:14px">POPULAR</div>
+      <div class="picks" id="picks"></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-label">// Time period</div>
+      <div class="time-grid" id="timeGrid"></div>
+      <button class="go-btn" id="goBtn" style="margin-top:14px">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5L12.5 7 7 12.5M1.5 7h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Run AI analysis
+      </button>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-label">// Agent pipeline</div>
+      <div class="agent-list" id="agentList">
+        <div class="agent-row" data-id="1"><div class="a-dot"></div><div class="a-name">Data Fetcher</div><div class="a-status">Ready</div></div>
+        <div class="agent-row" data-id="2"><div class="a-dot"></div><div class="a-name">Pattern AI</div><div class="a-status">Ready</div></div>
+        <div class="agent-row" data-id="3"><div class="a-dot"></div><div class="a-name">Backtester</div><div class="a-status">Ready</div></div>
+        <div class="agent-row" data-id="4"><div class="a-dot"></div><div class="a-name">Strategy AI</div><div class="a-status">Ready</div></div>
+        <div class="agent-row" data-id="5"><div class="a-dot"></div><div class="a-name">Orchestrator</div><div class="a-status">Ready</div></div>
+      </div>
+    </div>
+
+    <div class="panel-section chat-section">
+      <div class="panel-label">// Chat with your chart</div>
+      <div class="chat-area">
+        <div class="chat-msgs" id="chatMsgs">
+          <div class="chat-empty">
+            <span>💬</span>
+            <p>Run an analysis first, then ask anything about the chart, patterns, or strategies.</p>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="chatInput" placeholder="Ask anything..." rows="1" disabled></textarea>
+          <button class="chat-send" id="chatSend" disabled>↑</button>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel" id="rightPanel">
+
+    <div class="empty-state" id="emptyState">
+      <div class="big">📊</div>
+      <h2>StockSense AI</h2>
+      <p>Real-time multi-agent stock analysis powered by Claude. Enter any NSE/BSE symbol, pick a time period, and 5 specialised AI agents will fetch live data, identify patterns, run backtests, and synthesize strategies.</p>
+      <div class="stack-tags">
+        <span>Live Yahoo Finance data</span>
+        <span>Real backtests</span>
+        <span>Claude Sonnet 4.5</span>
+      </div>
+    </div>
+
+    <div id="resultsPane" style="display:none">
+      <div class="stock-header" id="stockHeader"></div>
+
+      <div class="chart-tabs">
+        <button class="ctab on" data-type="line">Line</button>
+        <button class="ctab" data-type="candle">Candles</button>
+      </div>
+
+      <div class="chart-zone">
+        <div class="chart-toolbar">
+          <span class="ct-label">INDICATORS</span>
+          <span class="ind-chip g" data-ind="ma20">MA20</span>
+          <span class="ind-chip b" data-ind="ma50">MA50</span>
+          <span class="ind-chip a" data-ind="bb">BB</span>
+          <span class="ind-chip r" data-ind="rsi">RSI</span>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="mainChart"></canvas>
+          <canvas id="rsiChart"></canvas>
+          <canvas id="volChart"></canvas>
+        </div>
+        <div class="pattern-annotations" id="patAnnot"></div>
+      </div>
+
+      <div class="ai-summary">
+        <div class="ai-sum-label"><div class="ai-pulse"></div>Claude Orchestrator — Final Analysis</div>
+        <div id="aiSummaryText">Waiting for agents...</div>
+      </div>
+
+      <div class="analysis-grid">
+        <div class="ag-col">
+          <div class="section-title">// Patterns detected</div>
+          <div id="patternCards"></div>
+        </div>
+        <div class="ag-col">
+          <div class="section-title">// Key levels</div>
+          <div class="levels-grid" id="keyLevels"></div>
+          <div class="section-title" style="margin-top:16px">// Strategies</div>
+          <div id="strategyCards"></div>
+        </div>
+      </div>
+
+      <div class="backtest-zone">
+        <div class="section-title">// Backtest — Real signals over historical bars</div>
+        <div class="bt-stats" id="btStats"></div>
+        <canvas id="btChart"></canvas>
+        <table class="trades-table" id="tradesTable">
+          <thead><tr><th>Date</th><th>Pattern</th><th>Entry</th><th>Exit</th><th>Return</th><th>Reason</th></tr></thead>
+          <tbody id="tradeRows"></tbody>
+        </table>
+      </div>
+
+      <div class="disclaimer">⚠ Educational use only. Not investment advice. Past performance does not guarantee future results. Always consult a SEBI-registered advisor before trading.</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

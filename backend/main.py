@@ -6,7 +6,7 @@ import json
 import logging
 import time
 from typing import Optional
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, FileResponse
@@ -15,9 +15,11 @@ from pydantic import BaseModel, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
+from PIL import Image
+import io
 
 from config import config
-from agents import data_agent, pattern_agent, backtest_agent, strategy_agent, orchestrator_agent
+from agents import data_agent, pattern_agent, backtest_agent, strategy_agent, orchestrator_agent, image_pattern_agent
 from utils.cache import cache_get, cache_set
 
 logging.basicConfig(level=getattr(logging, config.LOG_LEVEL))
@@ -47,6 +49,10 @@ class ChatRequest(BaseModel):
     analysis_id: str
     message: str = Field(..., min_length=1, max_length=500)
     history: list[dict] = []
+
+class ImageAnalysisRequest(BaseModel):
+    image_base64: str = Field(..., description="Base64 encoded image")
+    image_name: str = Field(default="chart.png")
 
 # ── SSE helper ──
 def sse_event(event_type: str, data: dict) -> dict:
@@ -138,6 +144,71 @@ async def analyze_stream(symbol: str, exchange: str = "NSE", time_period: str = 
             yield sse_event("error", {"message": f"Analysis failed: {str(e)}"})
 
     return EventSourceResponse(event_generator())
+
+# ── Image Chart Analysis ──
+@app.post("/api/analyze-chart")
+@limiter.limit(f"{config.RATE_LIMIT_PER_MINUTE}/minute")
+async def analyze_chart(request: Request, body: ImageAnalysisRequest):
+    """Analyze uploaded chart image and detect patterns."""
+    try:
+        # Decode base64 image
+        image = image_pattern_agent.decode_base64_to_image(body.image_base64)
+        
+        # Analyze chart patterns using YOLOv8
+        image_analysis = await asyncio.to_thread(
+            image_pattern_agent.analyze_chart_image, image
+        )
+        
+        patterns = image_analysis["patterns"]
+        
+        # Run backtest on detected patterns (without stock data, use generic metrics)
+        # Create a minimal mock stock object for backtest
+        mock_stock = {
+            "symbol": "CHART_UPLOAD",
+            "name": body.image_name,
+            "exchange": "UPLOAD",
+            "last_close": 0,
+            "bars_count": 0,
+            "bars": []
+        }
+        
+        # Run backtest (will be limited due to no actual price data)
+        backtest = await asyncio.to_thread(
+            backtest_agent.run_backtest, mock_stock, patterns
+        )
+        
+        # Generate strategies based on detected patterns
+        strategies = await asyncio.to_thread(
+            strategy_agent.synthesize_strategies, mock_stock, patterns, backtest
+        )
+        
+        # Create narrative
+        narrative = await asyncio.to_thread(
+            orchestrator_agent.write_narrative, mock_stock, patterns, backtest, strategies
+        )
+        
+        # Save for chat follow-up
+        analysis_id = f"image:{int(time.time())}"
+        cache_set(f"analysis:{analysis_id}", {
+            "stock": mock_stock,
+            "patterns": patterns,
+            "backtest": backtest,
+            "strategies": strategies,
+            "narrative": narrative,
+            "source": "image_upload"
+        }, ttl=3600)
+        
+        return {
+            "analysis_id": analysis_id,
+            "patterns": patterns,
+            "backtest": backtest,
+            "strategies": strategies,
+            "narrative": narrative,
+            "source": "image_upload"
+        }
+    except Exception as e:
+        log.exception("chart analysis failed")
+        raise HTTPException(500, f"Chart analysis failed: {str(e)}")
 
 # ── Chat follow-up ──
 @app.post("/api/chat")

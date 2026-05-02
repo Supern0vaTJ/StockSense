@@ -257,6 +257,25 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); font
 .disclaimer { font-size: 11px; color: var(--muted); text-align: center; padding: 14px 24px; background: var(--s1); }
 .error-banner { padding: 14px 24px; background: rgba(255,77,109,0.08); border: 1px solid var(--red); color: var(--red); border-radius: 8px; margin: 18px 24px; font-size: 13px; }
 
+/* ── Image Upload Styles ── */
+.upload-chart-btn {
+  padding: 6px 12px; border: 1px solid var(--green); border-radius: 6px;
+  background: transparent; color: var(--green); font-family: var(--mono);
+  font-size: 11px; cursor: pointer; letter-spacing: 0.5px;
+  transition: all 0.15s;
+}
+.upload-chart-btn:hover { background: rgba(0,229,160,0.1); transform: translateY(-1px); }
+.upload-chart-btn.active { background: var(--green); color: #000; }
+
+.image-inputs { display: flex; flex-direction: column; gap: 6px; }
+.img-input-btn {
+  padding: 8px 12px; border: 1px solid var(--b2); border-radius: 6px;
+  background: var(--s2); color: var(--muted2); font-family: var(--body);
+  font-size: 12px; cursor: pointer; transition: all 0.15s;
+}
+.img-input-btn:hover { border-color: var(--green); color: var(--green); }
+.img-input-btn.active { background: var(--s3); border-color: var(--green); }
+
 @media (max-width: 900px) {
   .main { grid-template-columns: 1fr; height: auto; }
   .left-panel { border-right: none; border-bottom: 1px solid var(--b1); }

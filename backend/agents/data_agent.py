@@ -3,6 +3,7 @@ Fetches real OHLCV data from Yahoo Finance for NSE/BSE stocks.
 """
 import yfinance as yf
 import pandas as pd
+import time
 from datetime import datetime
 from utils.cache import cache_get, cache_set
 
@@ -35,10 +36,21 @@ def fetch_stock_data(symbol: str, exchange: str, time_period: str) -> dict:
     period_args = PERIOD_MAP.get(time_period, PERIOD_MAP["1M"])
 
     ticker = yf.Ticker(yahoo_sym)
-    hist = ticker.history(period=period_args["period"], interval=period_args["interval"])
+    
+    # Retry logic for yfinance
+    hist = pd.DataFrame()
+    for attempt in range(3):
+        try:
+            hist = ticker.history(period=period_args["period"], interval=period_args["interval"])
+            if not hist.empty:
+                break
+        except Exception:
+            pass
+        if attempt < 2:
+            time.sleep(2 ** attempt)
 
     if hist.empty:
-        raise ValueError(f"No data found for {symbol} on {exchange}. Try the other exchange or check spelling.")
+        raise ValueError(f"No data found for {symbol} on {exchange}. Try the other exchange, check spelling, or try again later.")
 
     # Try to fetch metadata; gracefully degrade if Yahoo blocks
     try:

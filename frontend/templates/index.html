@@ -20,8 +20,8 @@
     <span class="logo-v">AI</span>
   </a>
   <div class="topbar-right">
-    <button id="uploadChartBtn" class="upload-chart-btn" title="Upload a chart image for pattern detection">
-      📤 Upload Chart
+    <button id="uploadAnalyzeBtn" class="upload-chart-btn" title="Upload a chart image for pattern detection">
+      📤 Upload
     </button>
     <input type="file" id="imageFileInput" accept="image/*" style="display:none;">
   </div>
@@ -45,23 +45,13 @@
       <div class="picks" id="picks"></div>
     </div>
 
-    <!-- IMAGE UPLOAD SECTION -->
+    <!-- IMAGE PREVIEW SECTION (Shown when image is selected) -->
     <div class="panel-section" id="imageSection" style="display:none;">
       <div class="panel-label">// Chart Image</div>
-      <div id="imagePreview" style="display:none; margin-bottom:10px;">
+      <div id="imagePreview" style="margin-bottom:10px;">
         <img id="previewImg" style="width:100%; border-radius:6px; max-height:150px; object-fit:contain;">
       </div>
-      <div class="image-inputs">
-        <button class="img-input-btn" id="uploadFromFile">📁 From Gallery</button>
-        <button class="img-input-btn" id="uploadFromCamera">📷 Camera</button>
-        <button class="img-input-btn" id="uploadFromUrl">🔗 URL</button>
-      </div>
-      <input type="file" id="imageFile" accept="image/*" style="display:none;">
-      <input type="text" id="imageUrlInput" placeholder="Paste image URL..." style="display:none; width:100%; padding:8px; margin-top:8px; border:1px solid #333; border-radius:4px; background:#1a1a1a; color:#fff;">
-      <button class="go-btn" id="analyzeChartBtn" style="margin-top:14px; display:none;">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5L12.5 7 7 12.5M1.5 7h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Analyze Chart
-      </button>
+      <button class="img-input-btn" id="cancelImageBtn" style="width:100%; margin-top:8px;">❌ Cancel Image</button>
     </div>
 
     <div class="panel-section">

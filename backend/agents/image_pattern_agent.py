@@ -15,7 +15,7 @@ try:
     from ultralytics import YOLO
     _yolo_available = True
 except ImportError:
-    print("⚠ ultralytics not installed - image pattern detection will use basic analysis")
+    print("WARNING: ultralytics not installed - image pattern detection will use basic analysis")
     YOLO = None
 
 def _get_model():
@@ -24,26 +24,21 @@ def _get_model():
     if _model is None and _yolo_available:
         try:
             # Using a pre-trained YOLOv8 model for stock pattern detection
-            # This will auto-download from Ultralytics
-            _model = YOLO("yolov8n.pt")  # nano model (fastest)
+            # This will auto-download from Hugging Face via Ultralytics
+            _model = YOLO("foduucom/stockmarket-pattern-detection-yolov8")
         except Exception as e:
-            print(f"⚠ Failed to load YOLOv8 model: {e}")
+            print(f"WARNING: Failed to load YOLOv8 model: {e}")
             _model = False  # Mark as failed
     return _model if _model else None
 
-# Pattern classes commonly found in stock charts
+# Pattern classes commonly found in stock charts from the foduucom model
 PATTERN_MAPPING = {
-    "head and shoulders": {"type": "bearish", "confidence_boost": 15},
-    "head_shoulders_bottom": {"type": "bullish", "confidence_boost": 15},
-    "triangle": {"type": "neutral", "confidence_boost": 10},
-    "falling_wedge": {"type": "bullish", "confidence_boost": 12},
-    "rising_wedge": {"type": "bearish", "confidence_boost": 12},
-    "flag": {"type": "neutral", "confidence_boost": 8},
-    "pennant": {"type": "neutral", "confidence_boost": 8},
-    "double_top": {"type": "bearish", "confidence_boost": 13},
-    "double_bottom": {"type": "bullish", "confidence_boost": 13},
-    "cup_handle": {"type": "bullish", "confidence_boost": 14},
-    "shoulder": {"type": "neutral", "confidence_boost": 5},
+    "Head and shoulders bottom": {"type": "bullish", "confidence_boost": 15},
+    "Head and shoulders top": {"type": "bearish", "confidence_boost": 15},
+    "M_Head": {"type": "bearish", "confidence_boost": 13},
+    "StockLine": {"type": "neutral", "confidence_boost": 5},
+    "Triangle": {"type": "neutral", "confidence_boost": 10},
+    "W_Bottom": {"type": "bullish", "confidence_boost": 13},
 }
 
 def analyze_chart_image(image_source) -> dict:
@@ -83,11 +78,13 @@ def analyze_chart_image(image_source) -> dict:
                 for i in range(len(boxes)):
                     try:
                         cls = int(boxes.cls[i].item())
+                        cls_name = model.names[cls] if hasattr(model, 'names') and cls in model.names else str(cls)
                         conf = float(boxes.conf[i].item())
                         x1, y1, x2, y2 = boxes.xyxy[i].tolist()
                         
                         detections.append({
                             "class_id": cls,
+                            "class_name": cls_name,
                             "confidence": round(conf * 100, 1),
                             "bbox": {"x1": x1, "y1": y1, "x2": x2, "y2": y2}
                         })
@@ -95,7 +92,7 @@ def analyze_chart_image(image_source) -> dict:
                         print(f"Error processing detection {i}: {e}")
                         continue
         except Exception as e:
-            print(f"⚠ YOLOv8 analysis failed: {e}")
+            print(f"WARNING: YOLOv8 analysis failed: {e}")
             detections = []
     
     # Convert raw detections to chart patterns
@@ -133,14 +130,20 @@ def _convert_detections_to_patterns(detections: list, img_array, yolo_available:
     # Group detections by confidence and type
     for detection in detections:
         conf = detection["confidence"]
+        cls_name = detection.get("class_name", f"Pattern {detection['class_id']}")
+        
+        # Determine signal based on mapping
+        mapping = PATTERN_MAPPING.get(cls_name, {"type": "neutral"})
+        pat_type = mapping["type"]
+        signal = "bull" if pat_type == "bullish" else "bear" if pat_type == "bearish" else "neut"
         
         # Create pattern entry with high confidence
         pattern = {
-            "name": f"Pattern (YOLOv8 Detection)",
-            "type": "neutral",
-            "confidence": min(85, int(conf)),  # Cap at 85% to show it's from image
-            "signal": "neut",
-            "description": f"Chart pattern detected from uploaded image (confidence: {conf}%)",
+            "name": cls_name,
+            "type": pat_type,
+            "confidence": min(95, int(conf + mapping.get("confidence_boost", 0))),  # Boost confidence slightly
+            "signal": signal,
+            "description": f"{cls_name} detected from uploaded image (confidence: {conf}%)",
             "implication": "Confirm pattern with price action and indicators before trading",
             "key_level": None,
             "source": "image_upload"

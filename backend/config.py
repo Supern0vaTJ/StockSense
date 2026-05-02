@@ -15,6 +15,6 @@ class Config:
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
     CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", "900"))
     RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "20"))
-    CLAUDE_MODEL = "claude-sonnet-4-5"
+    CLAUDE_MODEL = "claude-3-5-sonnet-20241022"
 
 config = Config()

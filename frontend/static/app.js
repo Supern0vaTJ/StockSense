@@ -83,107 +83,62 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ── Image Upload Handlers ──
-  const uploadChartBtn = document.getElementById('uploadChartBtn');
+  const uploadAnalyzeBtn = document.getElementById('uploadAnalyzeBtn');
+  const imageFileInput = document.getElementById('imageFileInput');
   const imageSection = document.getElementById('imageSection');
-  const imagePreview = document.getElementById('imagePreview');
-  const analyzeChartBtn = document.getElementById('analyzeChartBtn');
-  const uploadFromFile = document.getElementById('uploadFromFile');
-  const uploadFromCamera = document.getElementById('uploadFromCamera');
-  const uploadFromUrl = document.getElementById('uploadFromUrl');
-  const imageFile = document.getElementById('imageFile');
-  const imageUrlInput = document.getElementById('imageUrlInput');
+  const previewImg = document.getElementById('previewImg');
+  const cancelImageBtn = document.getElementById('cancelImageBtn');
 
-  uploadChartBtn.addEventListener('click', () => {
-    STATE.imageMode = !STATE.imageMode;
-    imageSection.style.display = STATE.imageMode ? 'block' : 'none';
-    document.querySelector('.stock-row').parentElement.style.display = STATE.imageMode ? 'none' : 'block';
-    document.querySelector('.time-grid').parentElement.style.display = STATE.imageMode ? 'none' : 'block';
-    document.getElementById('goBtn').style.display = STATE.imageMode ? 'none' : 'block';
-    uploadChartBtn.classList.toggle('active');
+  uploadAnalyzeBtn.addEventListener('click', () => {
+    if (!STATE.uploadedImage) {
+      // Trigger file picker if no image selected
+      imageFileInput.click();
+    } else {
+      // Run analysis if image is already selected
+      analyzeChartImage();
+    }
   });
 
-  uploadFromFile.addEventListener('click', () => {
-    imageFile.click();
-  });
-
-  imageFile.addEventListener('change', (e) => {
+  imageFileInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
       const reader = new FileReader();
       reader.onload = (event) => {
         STATE.uploadedImage = event.target.result.split(',')[1]; // Base64 without data URL
-        showImagePreview(event.target.result);
-        analyzeChartBtn.style.display = 'block';
+        
+        // Update UI
+        previewImg.src = event.target.result;
+        imageSection.style.display = 'block';
+        uploadAnalyzeBtn.innerHTML = '🔍 Analyze';
+        
+        // Hide regular stock inputs
+        document.querySelector('.stock-row').parentElement.style.display = 'none';
+        document.querySelector('.time-grid').parentElement.style.display = 'none';
+        document.getElementById('goBtn').style.display = 'none';
       };
       reader.readAsDataURL(file);
     }
   });
 
-  uploadFromCamera.addEventListener('click', async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      const video = document.createElement('video');
-      video.srcObject = stream;
-      video.play();
-
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-
-      // Simple camera capture - wait 1 second for user to position device
-      setTimeout(() => {
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(video, 0, 0);
-        STATE.uploadedImage = canvas.toDataURL('image/png').split(',')[1];
-        showImagePreview(canvas.toDataURL('image/png'));
-        analyzeChartBtn.style.display = 'block';
-        stream.getTracks().forEach(track => track.stop());
-      }, 1500);
-    } catch (err) {
-      alert('Camera access denied or unavailable');
-    }
+  cancelImageBtn.addEventListener('click', () => {
+    STATE.uploadedImage = null;
+    imageFileInput.value = ''; // Reset input
+    
+    // Reset UI
+    imageSection.style.display = 'none';
+    uploadAnalyzeBtn.innerHTML = '📤 Upload';
+    
+    // Show regular stock inputs
+    document.querySelector('.stock-row').parentElement.style.display = 'block';
+    document.querySelector('.time-grid').parentElement.style.display = 'block';
+    document.getElementById('goBtn').style.display = 'block';
   });
-
-  uploadFromUrl.addEventListener('click', () => {
-    imageUrlInput.style.display = imageUrlInput.style.display === 'none' ? 'block' : 'none';
-    imageUrlInput.focus();
-  });
-
-  imageUrlInput.addEventListener('keydown', async (e) => {
-    if (e.key === 'Enter') {
-      const url = imageUrlInput.value.trim();
-      if (url) {
-        try {
-          const response = await fetch(url);
-          const blob = await response.blob();
-          const reader = new FileReader();
-          reader.onload = (event) => {
-            STATE.uploadedImage = event.target.result.split(',')[1];
-            showImagePreview(event.target.result);
-            analyzeChartBtn.style.display = 'block';
-            imageUrlInput.value = '';
-            imageUrlInput.style.display = 'none';
-          };
-          reader.readAsDataURL(blob);
-        } catch {
-          alert('Failed to load image from URL');
-        }
-      }
-    }
-  });
-
-  analyzeChartBtn.addEventListener('click', analyzeChartImage);
 
   checkApiHealth();
 });
 
 // ── Image Preview Helper ──
-function showImagePreview(dataUrl) {
-  const preview = document.getElementById('imagePreview');
-  const img = document.getElementById('previewImg');
-  img.src = dataUrl;
-  preview.style.display = 'block';
-}
+// (removed)
 
 // ── Analyze Chart Image ──
 async function analyzeChartImage() {
@@ -214,6 +169,10 @@ async function analyzeChartImage() {
     STATE.strategies = result.strategies;
     STATE.analysisId = result.analysis_id;
     STATE.chatHistory = [];
+
+    // Switch to results pane
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('resultsPane').style.display = 'block';
 
     setAgent(1, 'done', 'Image analyzed');
     setAgent(2, 'done', `${result.patterns.length} patterns`);
